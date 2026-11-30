@@ -46,9 +46,9 @@
   /* ===== WATCHING LABEL OVER POSTER ===== */
   .stream-option,
   .iframe-option {
-    position: relative;          /* ensure absolute positioning works */
-    overflow: hidden;            /* keep label inside rounded corners */
-    border-radius: 12px;         /* match your card style */
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.2s ease;
   }
@@ -69,10 +69,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    pointer-events: none;        /* clicks pass through to the card */
+    pointer-events: none;
     opacity: 0;
     transition: opacity 0.25s ease;
-    background: rgba(0, 0, 0, 0.45); /* subtle darkening so text pops */
+    background: rgba(0, 0, 0, 0.45);
   }
 
   /* the beautiful pill itself */
@@ -177,7 +177,7 @@
     text-shadow: 0 0 8px #ff4d6d;
   }
 
-  /* Make sure the card text stays above the overlay? */
+  /* Make sure the card text stays above the overlay */
   .stream-option p,
   .iframe-option p {
     position: relative;
