@@ -46,9 +46,9 @@
   /* ===== WATCHING LABEL OVER POSTER ===== */
   .stream-option,
   .iframe-option {
-    position: relative;
-    overflow: hidden;
-    border-radius: 12px;
+    position: relative;          /* ensure absolute positioning works */
+    overflow: hidden;            /* keep label inside rounded corners */
+    border-radius: 12px;         /* match your card style */
     cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.2s ease;
   }
@@ -69,10 +69,10 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    pointer-events: none;
+    pointer-events: none;        /* clicks pass through to the card */
     opacity: 0;
     transition: opacity 0.25s ease;
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(0, 0, 0, 0.45); /* subtle darkening so text pops */
   }
 
   /* the beautiful pill itself */
@@ -296,7 +296,7 @@
   <div class="footer-sub">Designed &amp; Developed with ♥</div>
 </footer>
 
-<script src="https://cdn.jsdelivr.net/gh/MuzammilShah51214/Style.css@main/movie-data.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/MuzammilShah51214/Style.css@main/movie-data.js?v=3"></script>
 <script>
 // ==================== JW PLAYER ====================
 const channels = [
@@ -325,7 +325,8 @@ let hideTimeout, safetyTimeout;
 const SEEK_FORWARD_TIME = 10;
 const SEEK_BACKWARD_TIME = 10;
 
-function onYouTubeIframeAPIReady() {
+function initYouTubePlayer() {
+  if (ytFixedPlayer || !window.YT || !window.YT.Player) return;
   ytFixedPlayer = new YT.Player('youtube-player', {
     height: '100%',
     width: '100%',
@@ -337,21 +338,35 @@ function onYouTubeIframeAPIReady() {
       'showinfo': 0,
       'iv_load_policy': 3,
       'playsinline': 1,
-      'disablekb': 1
+      'disablekb': 1,
+      'origin': window.location.origin
     },
     events: {
       'onReady': onYTReady,
-      'onStateChange': onYTStateChange
+      'onStateChange': onYTStateChange,
+      'onError': onYTError
     }
   });
 }
 
+window.onYouTubeIframeAPIReady = function () {
+  initYouTubePlayer();
+};
+
+if (window.YT && window.YT.Player) {
+  initYouTubePlayer();
+}
+
 function onYTReady(event) {
   ytFixedPlayerReady = true;
+  if (currentYouTubeVideoId) {
+    ytFixedPlayer.loadVideoById(currentYouTubeVideoId);
+    ytFixedPlayer.playVideo();
+  }
 }
 
 function onYTStateChange(event) {
-  if (event.data === 1 || event.data === 3 || event.data === -1) {
+  if (event.data === 1 || event.data === 3) {
     hideLoader();
     if (event.data === 1) {
       document.getElementById('playIcon').innerText = '⏸';
@@ -361,12 +376,17 @@ function onYTStateChange(event) {
   }
 }
 
+function onYTError(event) {
+  hideLoader();
+  alert("Ye YouTube video embed par block hai ya available nahi hai (Error: " + event.data + ")");
+}
+
 // ==================== PLAYER BOX FUNCTIONS ====================
 function toggleUI() {
   const el = document.getElementById('playerArea');
   el.classList.toggle('show-ui');
   clearTimeout(hideTimeout);
-  if(el.classList.contains('show-ui')) {
+  if (el.classList.contains('show-ui')) {
     hideTimeout = setTimeout(() => el.classList.remove('show-ui'), 4000);
   }
 }
@@ -374,28 +394,34 @@ function toggleUI() {
 function openPlayer(videoId, title) {
   document.getElementById('playerBox').style.display = 'flex';
   document.getElementById('bufferingScreen').style.display = 'flex';
+  document.getElementById('ytWrapper').classList.add('active');
   currentYouTubeVideoId = videoId;
   activePlayer = 'youtube-fixed';
   document.getElementById('channel-info').textContent = `Now Playing: ${title || 'YouTube Video'}`;
   document.getElementById('channel-info').style.display = 'block';
-  if (ytFixedPlayer && ytFixedPlayerReady) {
+
+  initYouTubePlayer();
+
+  if (ytFixedPlayer && ytFixedPlayerReady && typeof ytFixedPlayer.loadVideoById === 'function') {
     ytFixedPlayer.loadVideoById(videoId);
     ytFixedPlayer.playVideo();
   } else {
     const checkReady = setInterval(() => {
-      if (ytFixedPlayer && ytFixedPlayerReady) {
+      initYouTubePlayer();
+      if (ytFixedPlayer && ytFixedPlayerReady && typeof ytFixedPlayer.loadVideoById === 'function') {
         ytFixedPlayer.loadVideoById(videoId);
         ytFixedPlayer.playVideo();
         clearInterval(checkReady);
       }
-    }, 200);
-    setTimeout(() => clearInterval(checkReady), 5000);
+    }, 250);
+    setTimeout(() => clearInterval(checkReady), 7000);
   }
+
   document.getElementById('playerArea').classList.add('show-ui');
   clearTimeout(safetyTimeout);
   safetyTimeout = setTimeout(() => {
     hideLoader();
-  }, 6000);
+  }, 4000);
 }
 
 function hideLoader() {
@@ -416,6 +442,7 @@ function closePlayer() {
   if (ytFixedPlayer && ytFixedPlayer.stopVideo) {
     ytFixedPlayer.stopVideo();
   }
+  currentYouTubeVideoId = '';
   document.getElementById('channel-info').style.display = 'none';
   activePlayer = null;
   clearActiveHighlight();
@@ -436,7 +463,7 @@ function updateProgress() {
     const curr = ytFixedPlayer.getCurrentTime();
     const dur = ytFixedPlayer.getDuration();
     if (dur > 0) {
-      document.getElementById('pFill').style.width = (curr/dur*100) + '%';
+      document.getElementById('pFill').style.width = (curr / dur * 100) + '%';
       document.getElementById('currTime').innerText = format(curr);
       document.getElementById('totalTime').innerText = format(dur);
     }
@@ -444,7 +471,7 @@ function updateProgress() {
 }
 
 function format(s) {
-  let m = Math.floor(s/60), sec = Math.floor(s%60);
+  let m = Math.floor(s / 60), sec = Math.floor(s % 60);
   return m + ":" + (sec < 10 ? '0' : '') + sec;
 }
 
@@ -623,7 +650,6 @@ function applyFilterAndSort() {
 
   cards.forEach(card => {
     const title = card.dataset.title.toLowerCase();
-    const year = card.dataset.year || '0';
     let show = true;
 
     if (searchTerm && !title.includes(searchTerm)) show = false;
